@@ -61,11 +61,22 @@ export const THEMES = {
 export const BUDGET_NECESSIDADES = ["Alimentação", "Combustível", "Despesas Periastro", "Despesas Karfan", "Educação e Cursos", "Higiene Pessoal", "Saúde", "Transporte", "Vale Transporte", "Veiculo-Pessoal"];
 export const BUDGET_INVESTIMENTO = ["Investimentos"];
 export const BUDGET_LIVRE = ["Lazer e Social", "Vestuario e Compras pessoais", "Outros", "Materiais"];
+
+// Default suggestion based on category alone. The user can always override
+// this per-entry (see entry.budgetBucket) — e.g. "Alimentação" at work is a
+// necessidade, but "Alimentação" out with friends is livre.
 export function budgetBucketOf(category) {
   if (BUDGET_INVESTIMENTO.includes(category)) return "investimento";
   if (BUDGET_LIVRE.includes(category)) return "livre";
   return "necessidades";
 }
+// The bucket actually used for an entry: explicit per-entry choice first,
+// falling back to the category-based default.
+export function effectiveBucket(entry) {
+  return entry.budgetBucket || budgetBucketOf(entry.category);
+}
+
+export const BUDGET_BUCKET_LABELS = { necessidades: "Necessidades", investimento: "Investimento", livre: "Livre" };
 
 export function fmtBRL(v) {
   const n = Number(v) || 0;
@@ -79,7 +90,7 @@ export function fmtBRLShort(v) {
 export function pad2(n) { return String(n).padStart(2, "0"); }
 export function lastDayOfMonth(monthKey) {
   const [y, m] = monthKey.split("-").map(Number);
-  return new Date(y, m, 0).getDate(); // day 0 of next month = last day of this month
+  return new Date(y, m, 0).getDate();
 }
 export function monthKeyOf(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; }
 export function todayISO() { return new Date().toISOString().slice(0, 10); }
@@ -96,7 +107,6 @@ export function categoryColor(name) {
   return PIE_COLORS[hash % PIE_COLORS.length];
 }
 
-// Converts a DB row (snake_case) to the app's internal entry shape (camelCase).
 export function rowToEntry(row) {
   return {
     id: row.id,
@@ -110,9 +120,9 @@ export function rowToEntry(row) {
     paidDate: row.paid_date || "",
     recurring: !!row.recurring,
     notes: row.notes || "",
+    budgetBucket: row.budget_bucket || null,
   };
 }
-// Converts an internal entry back to DB column shape for insert/update.
 export function entryToRow(entry, userId) {
   return {
     id: entry.id,
@@ -127,6 +137,7 @@ export function entryToRow(entry, userId) {
     recurring: !!entry.recurring,
     template_id: entry.templateId || null,
     notes: entry.notes || "",
+    budget_bucket: entry.budgetBucket || null,
   };
 }
 
@@ -144,8 +155,6 @@ export function templateToRow(t, userId) {
   };
 }
 
-// Ensures every active recurring template has a generated entry for the given
-// month. Returns { toInsert } — entries that still need to be created in Supabase.
 export function computeMissingRecurring(monthKey, existingEntries, templates) {
   const toInsert = [];
   for (const t of templates) {
