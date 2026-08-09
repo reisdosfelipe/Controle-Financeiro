@@ -15,6 +15,7 @@ import { RecurringModal } from "./modals/RecurringModal.jsx";
 const emptyForm = {
   description: "", amount: "", type: "despesa", category: "Outros",
   date: todayISO(), status: "pendente", paidDate: "", recurring: false, notes: "",
+  budgetBucket: null, _bucketTouched: false,
 };
 const emptyTemplateForm = { description: "", amount: "", type: "despesa", category: "Outros", day: "5" };
 
@@ -50,7 +51,6 @@ export default function FinanceApp({ user }) {
   const [recurringOpen, setRecurringOpen] = useState(false);
   const [templateForm, setTemplateForm] = useState(emptyTemplateForm);
 
-  // ---------- initial load: categories, templates, theme, one-time defaults ----------
   useEffect(() => {
     (async () => {
       try {
@@ -93,7 +93,6 @@ export default function FinanceApp({ user }) {
     try { await supabase.from("user_settings").upsert({ user_id: user.id, theme: next }); } catch (e) {}
   };
 
-  // ---------- entries: month + year loading, with recurring auto-generation ----------
   const loadMonthNow = useCallback(async () => {
     setLoadingMonth(true);
     const start = `${monthKey}-01`;
@@ -153,7 +152,6 @@ export default function FinanceApp({ user }) {
 
   useEffect(() => { if (ready && tab === "painel") loadYearNow(year); }, [ready, tab, year, loadYearNow]);
 
-  // ---------- mutations ----------
   async function refreshAfterMutation(targetMk) {
     if (targetMk === monthKey) loadMonthNow();
     if (yearData[targetMk]) loadYearNow(year);
@@ -179,9 +177,32 @@ export default function FinanceApp({ user }) {
       return;
     }
     const targetMk = form.date.slice(0, 7);
+
+    // The "despesa fixa" checkbox now actually creates a recurring template
+    // (instead of just tagging this one entry), so it truly repeats next month.
+    let templateId = form.templateId || null;
+    if (form.recurring && !templateId) {
+      const day = Number(form.date.slice(8, 10)) || 5;
+      const newTemplate = {
+        id: uid(),
+        description: form.description.trim(),
+        amount: amountNum,
+        type: form.type,
+        category: form.category,
+        day,
+        active: true,
+        startMonth: targetMk,
+      };
+      setTemplates(prev => [...prev, newTemplate]);
+      try { await supabase.from("templates").insert(templateToRow(newTemplate, user.id)); } catch (e3) {}
+      templateId = newTemplate.id;
+    } else if (!form.recurring && templateId) {
+      templateId = null;
+    }
+
     const payload = {
       id: editingId || uid(),
-      templateId: form.templateId || null,
+      templateId,
       description: form.description.trim(),
       amount: amountNum,
       type: form.type,
@@ -191,6 +212,7 @@ export default function FinanceApp({ user }) {
       paidDate: form.status === "pago" ? (form.paidDate || form.date) : "",
       recurring: !!form.recurring,
       notes: form.notes || "",
+      budgetBucket: form.type === "despesa" ? (form.budgetBucket || null) : null,
     };
     try {
       if (editingId) {
@@ -239,7 +261,7 @@ export default function FinanceApp({ user }) {
     setModalOpen(true);
   }
   function openEdit(entry) {
-    setForm({ ...emptyForm, ...entry, amount: String(entry.amount), _origMonthKey: entry.date ? entry.date.slice(0, 7) : monthKey });
+    setForm({ ...emptyForm, ...entry, amount: String(entry.amount), _origMonthKey: entry.date ? entry.date.slice(0, 7) : monthKey, _bucketTouched: true });
     setEditingId(entry.id);
     setModalOpen(true);
   }
