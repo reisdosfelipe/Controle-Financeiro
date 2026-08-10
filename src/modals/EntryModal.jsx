@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Icon } from "../components/Icon.jsx";
+import { budgetBucketOf, BUDGET_BUCKET_LABELS } from "../lib.js";
 
 export function EntryModal({ theme, form, setForm, categories, newCategory, setNewCategory, newCategoryType, setNewCategoryType, addCategory, onClose, onSubmit, isEditing }) {
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
@@ -12,6 +13,15 @@ export function EntryModal({ theme, form, setForm, categories, newCategory, setN
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.type]);
+
+  // Suggest a bucket automatically when the category changes, unless the
+  // person already picked one manually for this form session.
+  useEffect(() => {
+    if (form.type === "despesa" && !form._bucketTouched) {
+      set("budgetBucket", budgetBucketOf(form.category));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.category, form.type]);
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-20 sans" onClick={onClose}>
@@ -58,6 +68,23 @@ export function EntryModal({ theme, form, setForm, categories, newCategory, setN
             </div>
           </div>
 
+          {form.type === "despesa" && (
+            <div>
+              <label className="text-xs" style={{ color: theme.muted }}>Fatia do 50/30/20</label>
+              <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: theme.border }}>
+                {["necessidades", "investimento", "livre"].map(b => (
+                  <button
+                    key={b} type="button"
+                    onClick={() => setForm(f => ({ ...f, budgetBucket: b, _bucketTouched: true }))}
+                    className="flex-1 py-2 text-xs font-semibold"
+                    style={form.budgetBucket === b ? { background: theme.accent, color: "#fff" } : { background: theme.surface, color: theme.text }}
+                  >{BUDGET_BUCKET_LABELS[b]}</button>
+                ))}
+              </div>
+              <div className="text-[11px] mt-1" style={{ color: theme.muted }}>Sugerido pela categoria — pode trocar aqui (ex: "Alimentação" no trabalho é necessidade, saindo com amigos é livre).</div>
+            </div>
+          )}
+
           <div>
             <label className="text-xs" style={{ color: theme.muted }}>Status</label>
             <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: theme.border }}>
@@ -74,9 +101,12 @@ export function EntryModal({ theme, form, setForm, categories, newCategory, setN
           )}
 
           <label className="flex items-center gap-2 text-sm pt-1">
-            <input type="checkbox" checked={!!form.recurring} onChange={e => set("recurring", e.target.checked)} />
-            Marcar como despesa fixa (use "Gerenciar despesas fixas" pra repetir todo mês)
+            <input type="checkbox" checked={!!form.recurring} onChange={e => set("recurring", e.target.checked)} disabled={isEditing && form.recurring && form.templateId} />
+            Despesa fixa (repete todo mês automaticamente, no mesmo dia)
           </label>
+          {isEditing && form.templateId && (
+            <div className="text-[11px]" style={{ color: theme.muted }}>Esse lançamento já veio de uma despesa fixa — pra desativar a repetição, usa "Gerenciar despesas fixas".</div>
+          )}
 
           <button type="submit" className="w-full py-3 rounded-lg text-white font-semibold mt-2" style={{ background: theme.accent }}>
             {isEditing ? "Salvar alterações" : "Adicionar lançamento"}
@@ -86,4 +116,3 @@ export function EntryModal({ theme, form, setForm, categories, newCategory, setN
     </div>
   );
 }
-
