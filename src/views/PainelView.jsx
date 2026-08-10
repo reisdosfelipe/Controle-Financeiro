@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { Icon } from "../components/Icon.jsx";
 import { ChartBar, ChartBarHorizontal, ChartLine, ChartPie } from "../components/Charts.jsx";
 import { EntryCard } from "./LancarView.jsx";
-import { MONTHS_PT, MONTHS_SHORT, fmtBRL, fmtBRLShort, pad2, categoryColor, budgetBucketOf } from "../lib.js";
+import { MONTHS_PT, MONTHS_SHORT, fmtBRL, fmtBRLShort, pad2, categoryColor, effectiveBucket } from "../lib.js";
 
 export function PainelView({ theme, year, setYear, loading, monthlyChart, yearTotals, pieData, pieScope, setPieScope, openNew, painelSubTab, setPainelSubTab, monthDetail, categories, openEdit, onDeleteInMonth, onTogglePaidInMonth, allEntries, onDeleteEntry, onTogglePaidEntry, onRefresh, onReimport, yearData }) {
   const totalDespesaAno = pieData.reduce((s, d) => s + d.value, 0);
@@ -234,7 +234,10 @@ function Budget5030View({ theme, year, yearData }) {
   const list = scope === "ano" ? Object.values(yearData).flat() : (yearData[scope] || []);
   const receita = list.filter(e => e.type === "receita").reduce((s, e) => s + Number(e.amount || 0), 0);
   const buckets = { necessidades: 0, investimento: 0, livre: 0 };
-  list.filter(e => e.type === "despesa").forEach(e => { buckets[budgetBucketOf(e.category)] += Number(e.amount || 0); });
+  // Uses the person's manual choice per lançamento when they set one (e.g.
+  // "Alimentação" can be necessidade or livre depending on context); falls
+  // back to the category default otherwise.
+  list.filter(e => e.type === "despesa").forEach(e => { buckets[effectiveBucket(e)] += Number(e.amount || 0); });
 
   const rows = [
     { key: "necessidades", label: "Necessidades", target: 0.5, better: "under", desc: "Aluguel, contas, transporte, mercado — o que você não escolhe, precisa pagar pra viver." },
@@ -247,7 +250,7 @@ function Budget5030View({ theme, year, yearData }) {
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div>
           <div className="font-semibold text-lg" style={{ fontFamily: "Georgia, serif" }}>Sua regra 50/30/20</div>
-          <div className="text-xs" style={{ color: theme.muted }}>50% Necessidades · 20% Investimento · 30% Livre — calculado em cima da sua receita do período.</div>
+          <div className="text-xs" style={{ color: theme.muted }}>50% Necessidades · 20% Investimento · 30% Livre — calculado em cima da sua receita do período. Cada lançamento pode ter a fatia escolhida na hora, ou usa a sugestão da categoria.</div>
         </div>
         <select value={scope} onChange={e => setScope(e.target.value)} className="text-sm border rounded-lg px-2 py-1" style={{ borderColor: theme.border, background: theme.surface, color: theme.text }}>
           <option value="ano">Ano todo</option>
