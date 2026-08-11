@@ -253,7 +253,20 @@ export default function FinanceApp({ user }) {
     return { receitas, despesasTotal, despesasPagas, faltaPagar, receitaDisponivel, saldoSeguro };
   }, [entries]);
 
-  const sorted = useMemo(() => [...entries].sort((a, b) => (a.date < b.date ? 1 : -1)), [entries]);
+  const sorted = useMemo(() => {
+    // Ordem: despesas fixas primeiro (travadas), depois as despesas do mês,
+    // e receitas sempre por último — independente da data.
+    function priority(e) {
+      if (e.type === "receita") return 2;
+      if (e.recurring) return 0;
+      return 1;
+    }
+    return [...entries].sort((a, b) => {
+      const pa = priority(a), pb = priority(b);
+      if (pa !== pb) return pa - pb;
+      return a.date < b.date ? 1 : -1;
+    });
+  }, [entries]);
 
   function openNew() {
     setForm({ ...emptyForm, date: `${monthKey}-${pad2(Math.min(28, new Date().getDate()))}` });
