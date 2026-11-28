@@ -1,7 +1,29 @@
+import { useMemo } from "react";
 import { Icon } from "../components/Icon.jsx";
 import { MONTHS_PT, fmtBRL, fmtDatePt, todayISO } from "../lib.js";
 
+const byDateDesc = (a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1);
+const byDateAsc = (a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1);
+const sum = list => list.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+
 export function LancarView({ theme, cursor, changeMonth, totals, sorted, loading, openEdit, handleDelete, togglePaid, openNew, onOpenRecurring }) {
+  const blocks = useMemo(() => {
+    const list = sorted || [];
+    const fixas = list.filter(e => e.type !== "receita" && e.recurring);
+    const mes = list.filter(e => e.type !== "receita" && !e.recurring).sort(byDateDesc);
+    const entradas = list.filter(e => e.type === "receita").sort(byDateDesc);
+    // fixas: pendentes/vencidas no topo (vencimento mais próximo primeiro); pagas vão para o fim
+    const fixasOrd = [
+      ...fixas.filter(e => e.status !== "pago").sort(byDateAsc),
+      ...fixas.filter(e => e.status === "pago").sort(byDateDesc),
+    ];
+    return [
+      { key: "fixas", icon: "repeat", title: "Despesas fixas", items: fixasOrd, total: sum(fixas), hint: "A pagar primeiro · pagas ficam embaixo" },
+      { key: "mes", icon: "trend-down", title: "Despesas do mês", items: mes, total: sum(mes), hint: "Mais recente primeiro" },
+      { key: "entradas", icon: "wallet", title: "Entradas", items: entradas, total: sum(entradas), income: true, hint: "Mais recente primeiro" },
+    ];
+  }, [sorted]);
+
   return (
     <div className="max-w-2xl mx-auto px-4 pb-28 pt-4">
       <div className="flex items-center justify-between mb-4">
@@ -36,9 +58,26 @@ export function LancarView({ theme, cursor, changeMonth, totals, sorted, loading
           Nenhum lançamento neste mês.<br />Toque em + para adicionar o primeiro.
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {sorted.map(entry => (
-            <EntryCard key={entry.id} theme={theme} entry={entry} onEdit={() => openEdit(entry)} onDelete={() => handleDelete(entry.id)} onTogglePaid={() => togglePaid(entry)} />
+        <div className="sans">
+          {blocks.map(b => b.items.length > 0 && (
+            <section key={b.key} style={{ marginBottom: 24 }}>
+              <div className="flex items-center justify-between" style={{ marginBottom: 10, paddingBottom: 8, borderBottom: `1px solid ${theme.border}` }}>
+                <div className="flex items-center gap-2" style={{ minWidth: 0 }}>
+                  <Icon name={b.icon} size={16} style={{ color: theme.muted }} />
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>{b.title}</span>
+                  <span style={{ fontSize: 12, color: theme.muted }}>{b.items.length} {b.items.length === 1 ? "lançamento" : "lançamentos"}</span>
+                </div>
+                <div className="num" style={{ fontSize: 14, fontWeight: 700, color: b.income ? theme.entryIncomeText : undefined, whiteSpace: "nowrap" }}>
+                  {b.income ? "+ " : ""}{fmtBRL(b.total)}
+                </div>
+              </div>
+              {b.hint && <div style={{ fontSize: 11, color: theme.muted, marginBottom: 8 }}>{b.hint}</div>}
+              <div className="space-y-2.5">
+                {b.items.map(entry => (
+                  <EntryCard key={entry.id} theme={theme} entry={entry} onEdit={() => openEdit(entry)} onDelete={() => handleDelete(entry.id)} onTogglePaid={() => togglePaid(entry)} />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}

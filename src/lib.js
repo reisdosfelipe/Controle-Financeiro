@@ -166,7 +166,7 @@ export function computeMissingRecurring(monthKey, existingEntries, templates) {
     toInsert.push({
       id: crypto.randomUUID(),
       templateId: t.id,
-      description: t.description,
+      description: String(t.description || "").replace(/\{mes\}/gi, MONTHS_SHORT[Number(monthKey.slice(5, 7)) - 1]),
       amount: t.amount,
       type: t.type,
       category: t.category,
