@@ -1,6 +1,7 @@
 export function Icon({ name, size = 16, color = "currentColor", style }) {
   const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", style };
   switch (name) {
+    case "building": return <svg {...p}><rect x="5" y="3" width="14" height="18" rx="1" /><line x1="9" y1="8" x2="9" y2="8.01" /><line x1="15" y1="8" x2="15" y2="8.01" /><line x1="9" y1="12" x2="9" y2="12.01" /><line x1="15" y1="12" x2="15" y2="12.01" /><path d="M10 21v-4h4v4" /></svg>;
     case "plus": return <svg {...p}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>;
     case "chevron-left": return <svg {...p}><polyline points="15 18 9 12 15 6" /></svg>;
     case "chevron-right": return <svg {...p}><polyline points="9 18 15 12 9 6" /></svg>;

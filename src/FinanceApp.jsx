@@ -9,15 +9,16 @@ import { HISTORICAL_ENTRIES } from "./historicalData.js";
 import { Icon } from "./components/Icon.jsx";
 import { LancarView } from "./views/LancarView.jsx";
 import { PainelView } from "./views/PainelView.jsx";
+import { EmpresaView } from "./views/EmpresaView.jsx";
 import { EntryModal } from "./modals/EntryModal.jsx";
 import { RecurringModal } from "./modals/RecurringModal.jsx";
 
 const emptyForm = {
   description: "", amount: "", type: "despesa", category: "Outros",
   date: todayISO(), status: "pendente", paidDate: "", recurring: false, notes: "",
-  budgetBucket: null, _bucketTouched: false,
+  budgetBucket: null, _bucketTouched: false, entity: "pessoal",
 };
-const emptyTemplateForm = { description: "", amount: "", type: "despesa", category: "Outros", day: "5" };
+const emptyTemplateForm = { description: "", amount: "", type: "despesa", category: "Outros", day: "5", entity: "pessoal" };
 
 function uid() { return crypto.randomUUID(); }
 
@@ -30,7 +31,8 @@ export default function FinanceApp({ user }) {
 
   const [cursor, setCursor] = useState(new Date());
   const monthKey = monthKeyOf(cursor);
-  const [entries, setEntries] = useState([]);
+  const [allEntries, setEntries] = useState([]); // todas as contas do mês
+  const entries = useMemo(() => allEntries.filter(e => e.entity !== "empresa"), [allEntries]); // só pessoal
   const [loadingMonth, setLoadingMonth] = useState(true);
 
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
@@ -142,7 +144,9 @@ export default function FinanceApp({ user }) {
           if (byMonth[mk]) byMonth[mk].push(row);
         }
       }
-      setYearData(byMonth);
+      const onlyPessoal = {};
+      for (const mk of Object.keys(byMonth)) onlyPessoal[mk] = byMonth[mk].filter(e => e.entity !== "empresa");
+      setYearData(onlyPessoal);
     } catch (e) {
       setError("Não consegui carregar o ano.");
     }
@@ -158,7 +162,7 @@ export default function FinanceApp({ user }) {
   }
 
   async function handleDelete(id) {
-    const entry = entries.find(e => e.id === id);
+    const entry = allEntries.find(e => e.id === id);
     setEntries(prev => prev.filter(e => e.id !== id));
     try { await supabase.from("entries").delete().eq("id", id); } catch (e) { setError("Não consegui excluir."); }
     if (entry) refreshAfterMutation(entry.date.slice(0, 7));
@@ -192,6 +196,7 @@ export default function FinanceApp({ user }) {
         day,
         active: true,
         startMonth: targetMk,
+        entity: form.entity === "empresa" ? "empresa" : "pessoal",
       };
       setTemplates(prev => [...prev, newTemplate]);
       try { await supabase.from("templates").insert(templateToRow(newTemplate, user.id)); } catch (e3) {}
@@ -213,6 +218,7 @@ export default function FinanceApp({ user }) {
       recurring: !!form.recurring,
       notes: form.notes || "",
       budgetBucket: form.type === "despesa" ? (form.budgetBucket || null) : null,
+      entity: form.entity === "empresa" ? "empresa" : "pessoal",
     };
     try {
       if (editingId) {
@@ -268,8 +274,9 @@ export default function FinanceApp({ user }) {
     });
   }, [entries]);
 
-  function openNew() {
-    setForm({ ...emptyForm, date: `${monthKey}-${pad2(Math.min(28, new Date().getDate()))}` });
+  function openNew(arg) {
+    const entity = arg === "empresa" ? "empresa" : "pessoal";
+    setForm({ ...emptyForm, entity, date: `${monthKey}-${pad2(Math.min(28, new Date().getDate()))}` });
     setEditingId(null);
     setModalOpen(true);
   }
@@ -302,6 +309,7 @@ export default function FinanceApp({ user }) {
       amount: Number(String(templateForm.amount).replace(",", ".")),
       type: templateForm.type, category: templateForm.category,
       day: Number(templateForm.day) || 5, active: true, startMonth: monthKey,
+      entity: templateForm.entity === "empresa" ? "empresa" : "pessoal",
     };
     setTemplates(prev => [...prev, t]);
     try { await supabase.from("templates").insert(templateToRow(t, user.id)); } catch (e2) {}
@@ -391,17 +399,20 @@ export default function FinanceApp({ user }) {
     <div className="min-h-screen transition-colors" style={{ background: theme.bg, color: theme.text, fontFamily: "Georgia, 'Times New Roman', serif" }}>
       <div className="sticky top-0 z-10 shadow-md" style={{ background: theme.headerBg, color: theme.headerText }}>
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <div className="text-[10px] tracking-[0.25em] uppercase opacity-70 sans">Controle financeiro</div>
-            <div className="text-lg font-semibold">{user.user_metadata?.user_name || user.email || "Você"}</div>
+            <div className="text-lg font-semibold truncate">{user.user_metadata?.user_name || user.email || "Você"}</div>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex rounded-lg overflow-hidden border border-white/20 sans text-sm">
               <button onClick={() => setTab("lancar")} className="flex items-center gap-1.5 px-3 py-1.5" style={tab === "lancar" ? { background: theme.accent } : {}}>
-                <Icon name="list-plus" size={15} /> Lançar
+                <span className="hide-sm"><Icon name="list-plus" size={15} /></span> Lançar
+              </button>
+              <button onClick={() => setTab("empresa")} className="flex items-center gap-1.5 px-3 py-1.5" style={tab === "empresa" ? { background: theme.accent } : {}}>
+                <span className="hide-sm"><Icon name="building" size={15} /></span> Empresa
               </button>
               <button onClick={() => setTab("painel")} className="flex items-center gap-1.5 px-3 py-1.5" style={tab === "painel" ? { background: theme.accent } : {}}>
-                <Icon name="grid" size={15} /> Painel
+                <span className="hide-sm"><Icon name="grid" size={15} /></span> Painel
               </button>
             </div>
             <button onClick={toggleTheme} className="p-2 rounded-full hover:bg-white/10" aria-label="Alternar tema">
@@ -423,6 +434,13 @@ export default function FinanceApp({ user }) {
           theme={theme} cursor={cursor} changeMonth={changeMonth} totals={totals} sorted={sorted} loading={loadingMonth}
           openEdit={openEdit} handleDelete={handleDelete} togglePaid={togglePaidEntry} openNew={openNew}
           onOpenRecurring={() => setRecurringOpen(true)}
+        />
+      )}
+
+      {tab === "empresa" && (
+        <EmpresaView
+          theme={theme} cursor={cursor} changeMonth={changeMonth} allEntries={allEntries} loading={loadingMonth}
+          openEdit={openEdit} handleDelete={handleDelete} togglePaid={togglePaidEntry} openNew={() => openNew("empresa")}
         />
       )}
 

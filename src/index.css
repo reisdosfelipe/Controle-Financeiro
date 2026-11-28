@@ -138,3 +138,6 @@ a { -webkit-tap-highlight-color: transparent; }
 .opacity-80 { opacity: 0.8; }
 .space-y-4 > * + * { margin-top: 1rem; }
 .text-2xl { font-size: 1.5rem; }
+
+.hide-sm { display: none; }
+@media (min-width: 640px) { .hide-sm { display: inline-flex; } }

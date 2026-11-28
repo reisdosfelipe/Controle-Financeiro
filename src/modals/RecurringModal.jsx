@@ -22,7 +22,7 @@ export function RecurringModal({ theme, templates, categories, templateForm, set
               <div key={t.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2" style={{ borderColor: theme.border }}>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold truncate">{t.description}</div>
-                  <div className="text-xs" style={{ color: theme.muted }}>{t.category} · dia {t.day} · {fmtBRL(t.amount)}</div>
+                  <div className="text-xs" style={{ color: theme.muted }}>{t.entity === "empresa" ? "Empresa · " : ""}{t.category} · dia {t.day} · {fmtBRL(t.amount)}</div>
                 </div>
                 <button type="button" onClick={() => onToggle(t.id)} className="p-1.5 rounded-lg" style={{ color: t.active ? "#0f6b4f" : theme.muted }} aria-label={t.active ? "Desativar" : "Ativar"}>
                   {t.active ? <Icon name="power" size={16} /> : <Icon name="power-off" size={16} />}
@@ -40,6 +40,10 @@ export function RecurringModal({ theme, templates, categories, templateForm, set
             <input required inputMode="decimal" value={templateForm.amount} onChange={e => set("amount", e.target.value)} placeholder="Valor" className="w-full border rounded-lg px-3 py-2 num" style={inputStyle} />
             <input required type="number" min="1" max="28" value={templateForm.day} onChange={e => set("day", e.target.value)} placeholder="Dia do mês" className="w-full border rounded-lg px-3 py-2" style={inputStyle} />
           </div>
+          <select value={templateForm.entity || "pessoal"} onChange={e => set("entity", e.target.value)} className="w-full border rounded-lg px-3 py-2" style={inputStyle}>
+            <option value="pessoal">Conta pessoal</option>
+            <option value="empresa">Conta da empresa (Periastro)</option>
+          </select>
           <select value={templateForm.type} onChange={e => set("type", e.target.value)} className="w-full border rounded-lg px-3 py-2" style={inputStyle}>
             <option value="despesa">Despesa</option>
             <option value="receita">Receita</option>

@@ -121,6 +121,7 @@ export function rowToEntry(row) {
     recurring: !!row.recurring,
     notes: row.notes || "",
     budgetBucket: row.budget_bucket || null,
+    entity: row.entity === "empresa" ? "empresa" : "pessoal",
   };
 }
 export function entryToRow(entry, userId) {
@@ -138,6 +139,7 @@ export function entryToRow(entry, userId) {
     template_id: entry.templateId || null,
     notes: entry.notes || "",
     budget_bucket: entry.budgetBucket || null,
+    entity: entry.entity === "empresa" ? "empresa" : "pessoal",
   };
 }
 
@@ -146,12 +148,14 @@ export function rowToTemplate(row) {
     id: row.id, description: row.description, amount: Number(row.amount),
     type: row.type, category: row.category, day: row.day, active: row.active,
     startMonth: row.start_month,
+    entity: row.entity === "empresa" ? "empresa" : "pessoal",
   };
 }
 export function templateToRow(t, userId) {
   return {
     id: t.id, user_id: userId, description: t.description, amount: t.amount,
     type: t.type, category: t.category, day: t.day, active: t.active, start_month: t.startMonth,
+    entity: t.entity === "empresa" ? "empresa" : "pessoal",
   };
 }
 
@@ -175,7 +179,13 @@ export function computeMissingRecurring(monthKey, existingEntries, templates) {
       paidDate: "",
       recurring: true,
       notes: "",
+      entity: t.entity === "empresa" ? "empresa" : "pessoal",
     });
   }
   return toInsert;
 }
+
+// Contas: "pessoal" (aba Lançar) e "empresa" (aba Empresa, Periastro)
+export const CAT_PROLABORE = "Pró-labore";
+export const CAT_LUCRO = "Distribuição de lucros";
+export const CAT_RESERVA = "Reserva anual";

@@ -38,6 +38,14 @@ export function EntryModal({ theme, form, setForm, categories, newCategory, setN
           </div>
 
           <div>
+            <label className="text-xs" style={{ color: theme.muted }}>Conta</label>
+            <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: theme.border }}>
+              <button type="button" onClick={() => set("entity", "pessoal")} className="flex-1 py-2 text-sm font-semibold" style={form.entity !== "empresa" ? { background: theme.accent, color: "#fff" } : { background: theme.surface, color: theme.text }}>Pessoal</button>
+              <button type="button" onClick={() => set("entity", "empresa")} className="flex-1 py-2 text-sm font-semibold" style={form.entity === "empresa" ? { background: theme.accent, color: "#fff" } : { background: theme.surface, color: theme.text }}>Empresa (Periastro)</button>
+            </div>
+          </div>
+
+          <div>
             <label className="text-xs" style={{ color: theme.muted }}>Descrição</label>
             <input required value={form.description} onChange={e => set("description", e.target.value)} className="w-full border rounded-lg px-3 py-2" style={inputStyle} placeholder="Ex: Internet Claro" />
           </div>
@@ -68,7 +76,7 @@ export function EntryModal({ theme, form, setForm, categories, newCategory, setN
             </div>
           </div>
 
-          {form.type === "despesa" && (
+          {form.type === "despesa" && form.entity !== "empresa" && (
             <div>
               <label className="text-xs" style={{ color: theme.muted }}>Fatia do 50/30/20</label>
               <div className="flex rounded-lg overflow-hidden border" style={{ borderColor: theme.border }}>
