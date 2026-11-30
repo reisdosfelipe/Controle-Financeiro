@@ -122,6 +122,7 @@ export function rowToEntry(row) {
     notes: row.notes || "",
     budgetBucket: row.budget_bucket || null,
     entity: row.entity === "empresa" ? "empresa" : "pessoal",
+    createdAt: row.created_at || "",
   };
 }
 export function entryToRow(entry, userId) {
@@ -189,3 +190,11 @@ export function computeMissingRecurring(monthKey, existingEntries, templates) {
 export const CAT_PROLABORE = "Pró-labore";
 export const CAT_LUCRO = "Distribuição de lucros";
 export const CAT_RESERVA = "Reserva anual";
+
+// Mais recente primeiro: data (desc) e, no mesmo dia, o que foi cadastrado por último (hora de cadastro).
+export function cmpNewest(a, b) {
+  if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+  const ca = a.createdAt || "", cb = b.createdAt || "";
+  if (ca !== cb) return ca < cb ? 1 : -1;
+  return 0;
+}

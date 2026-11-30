@@ -3,7 +3,7 @@ import { supabase } from "./supabaseClient.js";
 import {
   MONTHS_PT, MONTHS_SHORT, DEFAULT_CATEGORIES, THEMES,
   fmtBRL, pad2, monthKeyOf, todayISO, rowToEntry, entryToRow,
-  rowToTemplate, templateToRow, computeMissingRecurring, lastDayOfMonth,
+  rowToTemplate, templateToRow, computeMissingRecurring, lastDayOfMonth, cmpNewest,
 } from "./lib.js";
 import { HISTORICAL_ENTRIES } from "./historicalData.js";
 import { Icon } from "./components/Icon.jsx";
@@ -378,7 +378,7 @@ export default function FinanceApp({ user }) {
     const byCat = {};
     list.filter(e => e.type === "despesa").forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + Number(e.amount || 0); });
     const catBars = Object.entries(byCat).map(([name, value]) => ({ name, value: Math.round(value * 100) / 100 })).sort((a, b) => b.value - a.value);
-    return { list: [...list].sort((a, b) => (a.date < b.date ? 1 : -1)), receita, despesa, saldo: receita - despesa, catBars };
+    return { list: [...list].sort(cmpNewest), receita, despesa, saldo: receita - despesa, catBars };
   }, [painelSubTab, yearData]);
 
   const allYearEntries = useMemo(() => Object.entries(yearData).flatMap(([mk, list]) => list.map(e => ({ ...e, _mk: mk }))), [yearData]);

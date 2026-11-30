@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { Icon } from "../components/Icon.jsx";
-import { MONTHS_PT, fmtBRL, fmtDatePt, todayISO } from "../lib.js";
+import { MONTHS_PT, fmtBRL, fmtDatePt, todayISO, cmpNewest } from "../lib.js";
 
-const byDateDesc = (a, b) => (a.date === b.date ? 0 : a.date < b.date ? 1 : -1);
+const byDateDesc = cmpNewest;
 const byDateAsc = (a, b) => (a.date === b.date ? 0 : a.date < b.date ? -1 : 1);
 const sum = list => list.reduce((acc, e) => acc + Number(e.amount || 0), 0);
 
