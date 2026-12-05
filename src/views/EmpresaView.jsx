@@ -43,10 +43,11 @@ export function EmpresaView({ theme, cursor, changeMonth, allEntries, loading, o
       .filter(e => e.entity !== "empresa" && e.type === "receita" && (e.category === CAT_PROLABORE || e.category === CAT_LUCRO))
       .sort(byDateAsc);
     const tEntra = sum(entradas), tObrig = sum(obrigList), tReserva = sum(reserva);
+    const pObrig = sum(obrigList.filter(e => e.status !== "pago")); // só o que falta pagar
     const tPro = sum(saidas.filter(e => e.category === CAT_PROLABORE));
     const tLucroRet = sum(saidas.filter(e => e.category === CAT_LUCRO));
     const lucroDisp = tEntra - tObrig - tReserva - tPro - tLucroRet;
-    return { entradas, obrigacoes, reserva, saidas, tEntra, tObrig, tReserva, tPro, tLucroRet, lucroDisp };
+    return { entradas, obrigacoes, reserva, saidas, tEntra, tObrig, pObrig, tReserva, tPro, tLucroRet, lucroDisp };
   }, [allEntries]);
 
   const base = Math.max(d.tEntra, d.tObrig + d.tReserva + d.tPro + d.tLucroRet, 1);
@@ -54,7 +55,7 @@ export function EmpresaView({ theme, cursor, changeMonth, allEntries, loading, o
 
   const blocks = [
     { key: "ent", icon: "wallet", title: "Entradas da empresa", items: d.entradas, total: d.tEntra, income: true },
-    { key: "obr", icon: "repeat", title: "Obrigações e despesas", items: d.obrigacoes, total: d.tObrig },
+    { key: "obr", icon: "repeat", title: "Obrigações e despesas", items: d.obrigacoes, expense: true, total: d.pObrig },
     { key: "res", icon: "piggy", title: "Reserva para o ano", items: d.reserva, total: d.tReserva },
     { key: "sai", icon: "trend-down", title: "Saídas para sua conta pessoal", items: d.saidas, total: d.tPro + d.tLucroRet, income: true, hint: "Aparecem como entrada na aba Lançar" },
   ];
@@ -73,7 +74,7 @@ export function EmpresaView({ theme, cursor, changeMonth, allEntries, loading, o
 
       <div className="grid grid-cols-2 gap-3 mb-4 sans">
         <BigCard icon={<Icon name="building" size={16} />} label="Entra na PJ" value={d.tEntra} bg={pal.entra.bg} fg={pal.entra.fg} />
-        <BigCard icon={<Icon name="clock" size={16} />} label="Obrigações do mês" value={d.tObrig} bg={pal.obrig.bg} fg={pal.obrig.fg} />
+        <BigCard icon={<Icon name="clock" size={16} />} label="Falta pagar (PJ)" value={d.pObrig} bg={pal.obrig.bg} fg={pal.obrig.fg} />
         <BigCard icon={<Icon name="piggy" size={16} />} label="Reserva anual" value={d.tReserva} bg={pal.reserva.bg} fg={pal.reserva.fg} />
         <BigCard icon={<Icon name="wallet" size={16} />} label="Pró-labore" value={d.tPro} bg={pal.prolabore.bg} fg={pal.prolabore.fg} />
         <BigCard icon={<Icon name="shield-check" size={16} />} label="Lucro disponível" value={d.lucroDisp} bg={pal.lucro.bg} fg={pal.lucro.fg} wide />
@@ -120,9 +121,20 @@ export function EmpresaView({ theme, cursor, changeMonth, allEntries, loading, o
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{b.title}</span>
                   <span style={{ fontSize: 12, color: theme.muted }}>{b.items.length}</span>
                 </div>
-                <div className="num" style={{ fontSize: 14, fontWeight: 700, color: b.income ? theme.entryIncomeText : undefined, whiteSpace: "nowrap" }}>
-                  {fmtBRL(b.total)}
-                </div>
+                {b.expense ? (
+                  b.total > 0 ? (
+                    <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <div style={{ fontSize: 10, color: theme.muted }}>falta pagar</div>
+                      <div className="num" style={{ fontSize: 14, fontWeight: 700 }}>{fmtBRL(b.total)}</div>
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 13, fontWeight: 600, color: theme.entryPaidText, whiteSpace: "nowrap" }}>Tudo pago</div>
+                  )
+                ) : (
+                  <div className="num" style={{ fontSize: 14, fontWeight: 700, color: b.income ? theme.entryIncomeText : undefined, whiteSpace: "nowrap" }}>
+                    {fmtBRL(b.total)}
+                  </div>
+                )}
               </div>
               {b.hint && <div style={{ fontSize: 11, color: theme.muted, marginBottom: 8 }}>{b.hint}</div>}
               <div className="space-y-2.5">

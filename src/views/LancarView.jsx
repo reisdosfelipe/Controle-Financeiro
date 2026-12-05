@@ -18,8 +18,8 @@ export function LancarView({ theme, cursor, changeMonth, totals, sorted, loading
       ...fixas.filter(e => e.status === "pago").sort(byDateDesc),
     ];
     return [
-      { key: "fixas", icon: "repeat", title: "Despesas fixas", items: fixasOrd, total: sum(fixas), hint: "A pagar primeiro · pagas ficam embaixo" },
-      { key: "mes", icon: "trend-down", title: "Despesas do mês", items: mes, total: sum(mes), hint: "Mais recente primeiro" },
+      { key: "fixas", icon: "repeat", title: "Despesas fixas", items: fixasOrd, expense: true, total: sum(fixas.filter(e => e.status !== "pago")), hint: "A pagar primeiro · pagas ficam embaixo" },
+      { key: "mes", icon: "trend-down", title: "Despesas do mês", items: mes, expense: true, total: sum(mes.filter(e => e.status !== "pago")), hint: "Mais recente primeiro" },
       { key: "entradas", icon: "wallet", title: "Entradas", items: entradas, total: sum(entradas), income: true, hint: "Mais recente primeiro" },
     ];
   }, [sorted]);
@@ -67,9 +67,20 @@ export function LancarView({ theme, cursor, changeMonth, totals, sorted, loading
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{b.title}</span>
                   <span style={{ fontSize: 12, color: theme.muted }}>{b.items.length} {b.items.length === 1 ? "lançamento" : "lançamentos"}</span>
                 </div>
-                <div className="num" style={{ fontSize: 14, fontWeight: 700, color: b.income ? theme.entryIncomeText : undefined, whiteSpace: "nowrap" }}>
-                  {b.income ? "+ " : ""}{fmtBRL(b.total)}
-                </div>
+                {b.expense ? (
+                  b.total > 0 ? (
+                    <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <div style={{ fontSize: 10, color: theme.muted }}>falta pagar</div>
+                      <div className="num" style={{ fontSize: 14, fontWeight: 700 }}>{fmtBRL(b.total)}</div>
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 13, fontWeight: 600, color: theme.entryPaidText, whiteSpace: "nowrap" }}>Tudo pago</div>
+                  )
+                ) : (
+                  <div className="num" style={{ fontSize: 14, fontWeight: 700, color: b.income ? theme.entryIncomeText : undefined, whiteSpace: "nowrap" }}>
+                    {b.income ? "+ " : ""}{fmtBRL(b.total)}
+                  </div>
+                )}
               </div>
               {b.hint && <div style={{ fontSize: 11, color: theme.muted, marginBottom: 8 }}>{b.hint}</div>}
               <div className="space-y-2.5">
