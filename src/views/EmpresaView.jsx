@@ -47,7 +47,11 @@ export function EmpresaView({ theme, cursor, changeMonth, allEntries, loading, o
     const tPro = sum(saidas.filter(e => e.category === CAT_PROLABORE));
     const tLucroRet = sum(saidas.filter(e => e.category === CAT_LUCRO));
     const lucroDisp = tEntra - tObrig - tReserva - tPro - tLucroRet;
-    return { entradas, obrigacoes, reserva, saidas, tEntra, tObrig, pObrig, tReserva, tPro, tLucroRet, lucroDisp };
+    // Saldo real na conta PJ: entrou menos o que já foi pago e já transferido (a reserva continua na conta)
+    const paidObrig = sum(obrigList.filter(e => e.status === "pago"));
+    const paidSaidas = sum(saidas.filter(e => e.status === "pago"));
+    const saldoPJ = tEntra - paidObrig - paidSaidas;
+    return { entradas, obrigacoes, reserva, saidas, tEntra, tObrig, pObrig, saldoPJ, tReserva, tPro, tLucroRet, lucroDisp };
   }, [allEntries]);
 
   const base = Math.max(d.tEntra, d.tObrig + d.tReserva + d.tPro + d.tLucroRet, 1);
@@ -73,7 +77,7 @@ export function EmpresaView({ theme, cursor, changeMonth, allEntries, loading, o
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-4 sans">
-        <BigCard icon={<Icon name="building" size={16} />} label="Entra na PJ" value={d.tEntra} bg={pal.entra.bg} fg={pal.entra.fg} />
+        <BigCard icon={<Icon name="building" size={16} />} label="Saldo na PJ" value={d.saldoPJ} bg={pal.entra.bg} fg={pal.entra.fg} />
         <BigCard icon={<Icon name="clock" size={16} />} label="Falta pagar (PJ)" value={d.pObrig} bg={pal.obrig.bg} fg={pal.obrig.fg} />
         <BigCard icon={<Icon name="piggy" size={16} />} label="Reserva anual" value={d.tReserva} bg={pal.reserva.bg} fg={pal.reserva.fg} />
         <BigCard icon={<Icon name="wallet" size={16} />} label="Pró-labore" value={d.tPro} bg={pal.prolabore.bg} fg={pal.prolabore.fg} />
